@@ -27,8 +27,9 @@
       # only the `gpu` stressor, and both dlopen the vendor's GL/DRM driver at
       # run time, so neither has a static build; libgcrypt is a stale nixpkgs
       # input (stress-ng removed that dependency upstream).
-      # No test suite: upstream has no check target, and its *-test targets
-      # exercise the kernel (/proc, /sys, privileges) the build sandbox lacks.
+      # Upstream has no check target, and its *-test targets exercise the kernel
+      # (/proc, /sys, privileges) the build sandbox lacks; the checkPhase runs a
+      # few compute stressors with --verify instead.
       build = pkgs:
         let
           p = pkgs.pkgsStatic;
@@ -37,6 +38,13 @@
         in
         (p.stress-ng.override { libglvnd = null; libgbm = null; libgcrypt = null; }).overrideAttrs (old: {
           patches = (old.patches or [ ]) ++ p.lib.optional h.isMusl ./buildinfo-static-image.patch;
+          doCheck = p.stdenv.buildPlatform.canExecute h;
+          checkPhase = ''
+            runHook preCheck
+            ./stress-ng --cpu 1 --cpu-ops 200 --matrix 1 --matrix-ops 200 \
+              --hash 1 --hash-ops 200 --verify --metrics-brief
+            runHook postCheck
+          '';
           buildInputs = old.buildInputs
             ++ [ gmp (p.mpfr.override { inherit gmp; }) p.libjpeg p.libxcrypt p.libmd p.xxHash p.xz ]
             ++ p.lib.optionals h.isLinux [ p.acl p.kmod p.zstd ]
