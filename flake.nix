@@ -12,6 +12,9 @@
     unpins-lib.lib.mkStandaloneFlake {
       inherit self;
       name = "stress-ng";
+      # stress-ng is GPL-2.0-or-later; MPFR (LGPL-3.0-or-later) makes the
+      # binary GPL-3.0-or-later.
+      license = "GPL-3.0-or-later";
 
       smoke = [ "--version" ];
       smokePattern = "^stress-ng, version [0-9]+\\.[0-9]+";
